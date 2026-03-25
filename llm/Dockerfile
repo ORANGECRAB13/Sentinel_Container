@@ -4,12 +4,11 @@ RUN pip install huggingface_hub[cli]
 
 COPY download_model.py /app/download_model.py
 
-ARG SGLANG_MODEL=NousResearch/Hermes-2-Pro-Llama-3-8B
-ENV SGLANG_MODEL=${SGLANG_MODEL}
-
-RUN python /app/download_model.py
-
+ENV SGLANG_MODEL=NousResearch/Hermes-2-Pro-Llama-3-8B
 ENV SGLANG_MEM_FRACTION=0.75
+# Model weights are mounted at runtime via volume — not baked into image.
+# Run scripts/download_model.sh on the host once before starting the stack.
+ENV HF_HOME=/models
 
 EXPOSE 8000
 

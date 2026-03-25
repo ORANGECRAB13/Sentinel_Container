@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel AI Call Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .phone {
+            background: #16213e;
+            border-radius: 40px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+            max-width: 420px;
+            width: 100%;
+            overflow: hidden;
+            border: 1px solid #0f3460;
+        }
+
+        /* ── Top bar ── */
+        .topbar {
+            background: #0f3460;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .topbar .title {
+            color: #e0e0e0;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .connection-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #555;
+            transition: background 0.3s;
+        }
+
+        .connection-dot.connected { background: #4caf50; box-shadow: 0 0 8px #4caf50; }
+        .connection-dot.calling   { background: #ff9800; box-shadow: 0 0 8px #ff9800; animation: pulse 1s infinite; }
+        .connection-dot.thinking  { background: #2196f3; box-shadow: 0 0 8px #2196f3; animation: pulse 0.6s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ── Call area ── */
+        .call-area {
+            padding: 30px 20px 20px;
+            text-align: center;
+            min-height: 160px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+        }
+
+        .avatar.active {
+            animation: avatar-ring 1.5s ease infinite;
+        }
+
+        @keyframes avatar-ring {
+            0% { box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4), 0 0 0 0 rgba(102, 126, 234, 0.4); }
+            70% { box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4), 0 0 0 20px rgba(102, 126, 234, 0); }
+            100% { box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4), 0 0 0 0 rgba(102, 126, 234, 0); }
+        }
+
+        .caller-name {
+            color: #e0e0e0;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .call-status {
+            color: #888;
+            font-size: 13px;
+            min-height: 18px;
+        }
+
+        .call-timer {
+            color: #4caf50;
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            margin-top: 4px;
+        }
+
+        /* ── Transcript ── */
+        .transcript-wrapper {
+            margin: 0 20px 16px;
+            background: #0d1b2a;
+            border-radius: 16px;
+            border: 1px solid #1a2a3a;
+            overflow: hidden;
+        }
+
+        .transcript-header {
+            padding: 10px 16px;
+            border-bottom: 1px solid #1a2a3a;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #555;
+        }
+
+        .messages {
+            height: 260px;
+            overflow-y: auto;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scroll-behavior: smooth;
+        }
+
+        .messages::-webkit-scrollbar { width: 4px; }
+        .messages::-webkit-scrollbar-track { background: transparent; }
+        .messages::-webkit-scrollbar-thumb { background: #1a2a3a; border-radius: 2px; }
+
+        .msg {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 13px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .msg.user {
+            background: #1565c0;
+            color: #e3f2fd;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .msg.agent {
+            background: #1a2a3a;
+            color: #c8d8e8;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            border-left: 2px solid #667eea;
+        }
+
+        .msg.system {
+            background: transparent;
+            color: #555;
+            font-size: 11px;
+            align-self: center;
+            text-align: center;
+            padding: 4px 0;
+        }
+
+        .msg.action {
+            background: #1a2a1a;
+            color: #81c784;
+            align-self: center;
+            font-size: 11px;
+            border: 1px solid #2a3a2a;
+            border-radius: 8px;
+            padding: 6px 12px;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            padding: 10px 14px;
+            background: #1a2a3a;
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            border-left: 2px solid #667eea;
+        }
+
+        .typing-indicator.visible { display: flex; gap: 4px; align-items: center; }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing-bounce 1.2s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing-bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-6px); }
+        }
+
+        /* ── Text input ── */
+        .input-area {
+            margin: 0 20px 16px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            background: #0d1b2a;
+            border: 1px solid #1a2a3a;
+            border-radius: 24px;
+            color: #e0e0e0;
+            font-size: 14px;
+            padding: 12px 18px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-area input:focus {
+            border-color: #667eea;
+        }
+
+        .input-area input::placeholder { color: #444; }
+        .input-area input:disabled { opacity: 0.4; }
+
+        .send-btn {
+            width: 46px;
+            height: 46px;
+            background: #667eea;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .send-btn:hover:not(:disabled) { background: #5568d3; transform: scale(1.05); }
+        .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .send-btn svg { fill: white; width: 20px; height: 20px; }
+
+        /* ── Dial pad / call controls ── */
+        .controls {
+            padding: 16px 20px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+        }
+
+        .ctrl-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .ctrl-btn .icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        .ctrl-btn:hover:not(:disabled) .icon { transform: scale(1.08); }
+        .ctrl-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .ctrl-btn .label {
+            color: #666;
+            font-size: 11px;
+        }
+
+        #call-btn .icon  { background: #4caf50; box-shadow: 0 6px 20px rgba(76,175,80,0.4); }
+        #end-btn .icon   { background: #e53935; box-shadow: 0 6px 20px rgba(229,57,53,0.4); }
+
+        /* ── Settings drawer ── */
+        .settings-toggle {
+            text-align: center;
+            padding: 0 20px 16px;
+        }
+
+        .settings-toggle button {
+            background: none;
+            border: none;
+            color: #444;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .settings-panel {
+            display: none;
+            padding: 0 20px 20px;
+        }
+
+        .settings-panel.open { display: block; }
+
+        .settings-panel label {
+            color: #666;
+            font-size: 12px;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .settings-panel input {
+            width: 100%;
+            background: #0d1b2a;
+            border: 1px solid #1a2a3a;
+            border-radius: 8px;
+            color: #ccc;
+            font-size: 13px;
+            font-family: 'Courier New', monospace;
+            padding: 10px 12px;
+            outline: none;
+        }
+
+        .settings-panel input:focus { border-color: #667eea; }
+    </style>
+</head>
+<body>
+    <div class="phone">
+        <!-- Top bar -->
+        <div class="topbar">
+            <span class="title">Sentinel AI</span>
+            <div class="connection-dot" id="conn-dot"></div>
+        </div>
+
+        <!-- Call area -->
+        <div class="call-area">
+            <div class="avatar" id="avatar">🤖</div>
+            <div class="caller-name">UNSW Assistant</div>
+            <div class="call-status" id="call-status">Ready to call</div>
+            <div class="call-timer" id="call-timer"></div>
+        </div>
+
+        <!-- Transcript -->
+        <div class="transcript-wrapper">
+            <div class="transcript-header">Conversation</div>
+            <div class="messages" id="messages">
+                <div class="msg system">Start a call to begin chatting with Sentinel.</div>
+                <div class="typing-indicator" id="typing">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Text input -->
+        <div class="input-area">
+            <input type="text" id="msg-input" placeholder="Type what you'd like to say..." disabled>
+            <button class="send-btn" id="send-btn" disabled>
+                <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+        </div>
+
+        <!-- Call controls -->
+        <div class="controls">
+            <button class="ctrl-btn" id="call-btn">
+                <div class="icon">📞</div>
+                <span class="label">Call</span>
+            </button>
+            <button class="ctrl-btn" id="end-btn" disabled>
+                <div class="icon">📵</div>
+                <span class="label">End</span>
+            </button>
+        </div>
+
+        <!-- Settings -->
+        <div class="settings-toggle">
+            <button onclick="toggleSettings()">⚙ settings</button>
+        </div>
+        <div class="settings-panel" id="settings-panel">
+            <label>Agent WebSocket URL</label>
+            <input type="text" id="ws-url" value="ws://localhost:8081/ws/chat">
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

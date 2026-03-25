@@ -11,6 +11,10 @@ services:
 
   llm:
     build: ./llm
+    volumes:
+      - model-cache:/models   # persistent model weights — downloaded once
+    environment:
+      - HF_HOME=/models
     deploy:
       resources:
         reservations:
@@ -23,7 +27,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 60s
+      start_period: 120s      # extra time for first-run model download
 
   agent:
     build:
@@ -71,3 +75,6 @@ services:
     depends_on:
       voice-gateway:
         condition: service_healthy
+
+volumes:
+  model-cache:    # persists across container restarts and rebuilds

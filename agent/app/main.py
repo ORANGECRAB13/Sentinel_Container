@@ -14,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from app import cache, session
+from app.chat import router as chat_router
 from app.infer import router as infer_router
 from app.llm_client import check_health as llm_health_check, close_client
 from app.logging_config import logger
@@ -45,6 +46,7 @@ app = FastAPI(
 )
 
 app.include_router(infer_router)
+app.include_router(chat_router)
 
 
 @app.get("/health")
