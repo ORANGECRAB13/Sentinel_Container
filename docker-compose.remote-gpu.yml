@@ -1,0 +1,20 @@
+services:
+  llm:
+    # Disable local LLM build — use remote GPU machine instead
+    image: alpine:3.19
+    entrypoint: ["sh", "-c", "echo 'LLM running on remote GPU at ${REMOTE_GPU_HOST}:${REMOTE_GPU_PORT}' && sleep infinity"]
+    deploy:
+      resources:
+        reservations:
+          devices: []
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://${REMOTE_GPU_HOST}:${REMOTE_GPU_PORT}/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  agent:
+    environment:
+      - SGLANG_HOST=${REMOTE_GPU_HOST}
+      - SGLANG_PORT=${REMOTE_GPU_PORT}

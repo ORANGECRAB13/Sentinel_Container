@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find \"D:\\\\Sentinel_Enterprise\\\\DockerTest\\\\Sentinel_Container\" -maxdepth 2 -type f -not -path '*/.git/*' 2>/dev/null | head -50)",
+      "Bash(find D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/ -type f -not -path '*/.git/*' -not -path '*/.claude/*' 2>/dev/null | head -50)",
+      "Bash(find D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/ -type f -not -path '*/.git/*' -not -path '*/.claude/*' 2>/dev/null | sort)",
+      "Bash(find D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/ -type f -not -path '*/.git/*' -not -path '*/.claude/*' 2>/dev/null | wc -l)",
+      "Bash(ls -la D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/voice-gateway/app/ws_manager.py D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/voice-gateway/app/main.py D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/voice-gateway/assets/ 2>/dev/null; echo \"---\"; find D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/ -type f -not -path '*/.git/*' -not -path '*/.claude/*' 2>/dev/null | wc -l)",
+      "Bash(find D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/ -type f -not -path '*/.git/*' -not -path '*/.claude/*' -newer D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/voice-gateway/app/tts/pool.py 2>/dev/null | sort)",
+      "Bash(find D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/ -type f -not -path '*/.git/*' -not -path '*/.claude/*' 2>/dev/null | sed 's|D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/||' | sort)",
+      "Bash(find D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/ -type f -not -path '*/.git/*' -not -path '*/.claude/*' 2>/dev/null | wc -l && echo \"---\" && find D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/ -type f -not -path '*/.git/*' -not -path '*/.claude/*' 2>/dev/null | sed 's|D:/Sentinel_Enterprise/DockerTest/Sentinel_Container/||' | sort)"
+    ]
+  }
+}
