@@ -9,7 +9,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
-MODEL="${1:-NousResearch/Hermes-2-Pro-Llama-3-8B}"
+MODEL="${1:-Qwen/Qwen2.5-0.5B-Instruct}"
 VOLUME="sentinel_container_model-cache"   # Docker names it <project>_<volume>
 
 echo "════════════════════════════════════════════════════════"

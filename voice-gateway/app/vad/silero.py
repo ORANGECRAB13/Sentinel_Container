@@ -10,7 +10,6 @@ from __future__ import annotations
 import os
 
 import numpy as np
-import torch
 
 from app.logging_config import logger
 
@@ -62,6 +61,7 @@ class SileroVAD:
     @staticmethod
     def _load_model():
         """Load the Silero VAD model via torch hub."""
+        import torch  # optional dependency — only needed for CLIENT_SIDE VAD
         model, utils = torch.hub.load(
             repo_or_dir="snakers4/silero-vad",
             model="silero_vad",
@@ -89,6 +89,7 @@ class SileroVAD:
         Returns:
             True if the chunk contains speech, False otherwise.
         """
+        import torch  # optional dependency
         # Convert bytes to float32 tensor normalized to [-1, 1]
         audio_int16 = np.frombuffer(audio_bytes, dtype=np.int16)
         audio_float = audio_int16.astype(np.float32) / 32768.0

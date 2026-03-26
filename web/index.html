@@ -391,6 +391,10 @@
                 <div class="icon">📞</div>
                 <span class="label">Call</span>
             </button>
+            <button class="ctrl-btn" id="mic-btn" disabled>
+                <div class="icon">🎤</div>
+                <span class="label">Speak</span>
+            </button>
             <button class="ctrl-btn" id="end-btn" disabled>
                 <div class="icon">📵</div>
                 <span class="label">End</span>
@@ -400,6 +404,8 @@
         <!-- Settings -->
         <div class="settings-toggle">
             <button onclick="toggleSettings()">⚙ settings</button>
+            &nbsp;·&nbsp;
+            <button id="tts-toggle" onclick="toggleTTS()">🔊 Voice on</button>
         </div>
         <div class="settings-panel" id="settings-panel">
             <label>Agent WebSocket URL</label>

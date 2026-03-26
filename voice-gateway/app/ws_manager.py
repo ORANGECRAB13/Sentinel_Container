@@ -32,7 +32,6 @@ from app.stt.deepgram import DeepgramSTTProvider
 from app.stt.elevenlabs import ElevenLabsSTTProvider
 from app.tts.pool import PoolExhaustedError, TTSPool
 from app.tts.elevenlabs import TTSConnection
-from app.vad.silero import SileroVAD
 from app import actions as action_handler
 
 # --- Configuration ---
@@ -68,13 +67,21 @@ class _AudioStreamAdapter:
         vad_config: VADConfig,
     ) -> None:
         self._target_format = target_format
-        self._vad: SileroVAD | None = None
+        self._vad = None
         self._queue: asyncio.Queue[bytes | None] = asyncio.Queue()
         self._utterance_buffer = bytearray()
         self._use_vad = vad_config == VADConfig.CLIENT_SIDE
 
         if self._use_vad:
-            self._vad = SileroVAD()
+            try:
+                from app.vad.silero import SileroVAD  # requires torch
+                self._vad = SileroVAD()
+            except ImportError:
+                logger.warning(
+                    "torch/silero-vad not installed; client-side VAD disabled — "
+                    "falling back to raw audio passthrough"
+                )
+                self._use_vad = False
 
     def feed(self, mulaw_audio: bytes) -> None:
         """Feed raw µ-law audio from Twilio into the adapter.

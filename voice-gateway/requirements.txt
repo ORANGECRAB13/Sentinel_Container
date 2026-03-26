@@ -3,10 +3,10 @@ uvicorn[standard]>=0.32.0,<1.0.0
 websockets>=13.0,<14.0
 httpx>=0.27.0,<1.0.0
 httpx-sse>=0.4.0,<1.0.0
-audioop-lts>=0.2.1,<1.0.0
 pydantic>=2.9.0,<3.0.0
 python-json-logger>=2.0.0,<3.0.0
 redis[hiredis]>=5.2.0,<6.0.0
 numpy>=1.26.0,<2.0.0
-torch>=2.4.0
-silero-vad>=5.1,<6.0.0
+# torch and silero-vad are optional — only needed for ElevenLabs STT (CLIENT_SIDE VAD)
+# Install manually if using STT_PROVIDER=elevenlabs:
+#   pip install torch silero-vad

@@ -14,8 +14,8 @@ import os
 import time
 from collections.abc import AsyncIterator
 
-import websockets
-from websockets.asyncio.client import ClientConnection
+from websockets.asyncio.client import ClientConnection, connect as ws_connect
+from websockets.exceptions import ConnectionClosed
 
 from app.logging_config import logger
 
@@ -49,7 +49,13 @@ class TTSConnection:
     @property
     def is_alive(self) -> bool:
         """Check if the WebSocket connection is open."""
-        return self._ws is not None and not self._closed
+        if self._ws is None or self._closed:
+            return False
+        # Check actual WebSocket state — close_code is set when connection closes
+        try:
+            return self._ws.close_code is None
+        except Exception:
+            return False
 
     def _build_ws_url(self) -> str:
         """Construct the ElevenLabs TTS WebSocket URL."""
@@ -70,7 +76,7 @@ class TTSConnection:
         url = self._build_ws_url()
         headers = {"xi-api-key": ELEVENLABS_API_KEY}
 
-        self._ws = await websockets.connect(
+        self._ws = await ws_connect(
             url,
             additional_headers=headers,
             ping_interval=20,
@@ -79,8 +85,15 @@ class TTSConnection:
         )
         self.created_at = time.monotonic()
         self._closed = False
+        await self._send_bos()
 
-        # Send BOS (beginning of stream) message
+        logger.info(
+            "ElevenLabs TTS WebSocket connected",
+            extra={"voice_id": ELEVENLABS_VOICE_ID, "model": ELEVENLABS_MODEL_ID},
+        )
+
+    async def _send_bos(self) -> None:
+        """Send beginning-of-stream message to prime the connection."""
         bos_msg = json.dumps({
             "text": " ",
             "voice_settings": {
@@ -94,11 +107,6 @@ class TTSConnection:
             "xi_api_key": ELEVENLABS_API_KEY,
         })
         await self._ws.send(bos_msg)
-
-        logger.info(
-            "ElevenLabs TTS WebSocket connected",
-            extra={"voice_id": ELEVENLABS_VOICE_ID, "model": ELEVENLABS_MODEL_ID},
-        )
 
     async def send_text(self, text: str) -> AsyncIterator[bytes]:
         """Send text and yield audio chunks from ElevenLabs.
@@ -129,7 +137,8 @@ class TTSConnection:
         })
         await self._ws.send(flush_msg)
 
-        # Receive audio chunks until we get an alignment or empty audio
+        # Receive audio chunks until generation is complete
+        error = None
         try:
             async for message in self._ws:
                 if self._closed:
@@ -138,10 +147,7 @@ class TTSConnection:
                 data = json.loads(message)
 
                 if data.get("error"):
-                    logger.error(
-                        "ElevenLabs TTS error",
-                        extra={"error": data["error"]},
-                    )
+                    logger.error("ElevenLabs TTS error", extra={"error": data["error"]})
                     break
 
                 audio_b64 = data.get("audio")
@@ -150,22 +156,29 @@ class TTSConnection:
                     if audio_bytes:
                         yield audio_bytes
 
-                # Check if this is the final chunk for this generation
-                is_final = data.get("isFinal", False)
-                if is_final:
+                if data.get("isFinal", False):
                     break
 
-                # If normalizedAlignment is present but no audio, generation is done
                 if data.get("normalizedAlignment") and not audio_b64:
                     break
 
-        except websockets.ConnectionClosed as exc:
-            logger.warning(
-                "ElevenLabs TTS WS closed during receive",
-                extra={"code": exc.code, "reason": exc.reason},
-            )
+        except ConnectionClosed as exc:
             self._closed = True
-            raise
+            error = exc
+
+        if error is not None:
+            raise error
+
+        # Re-prime the connection for the next synthesis
+        if not self._closed:
+            try:
+                await self._send_bos()
+            except Exception as bos_exc:
+                logger.warning(
+                    "ElevenLabs TTS WS closed during re-prime",
+                    extra={"error": str(bos_exc)},
+                )
+                self._closed = True
 
     async def ping(self) -> None:
         """Send a WebSocket ping for keepalive.
